@@ -87,8 +87,9 @@
 
     async function mulaiScan() {
       try {
-        if (!window.ZXing) {
-          throw new Error("Library scanner gagal dimuat.");
+        if (!window.ZXingBrowser) {
+  throw new Error("Library scanner gagal dimuat.");
+}
         }
 
 reader = new ZXingBrowser.BrowserMultiFormatReader();

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scanner Barcode Produksi</title>
 
-  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
 
   <style>
     body {
@@ -91,7 +91,7 @@
           throw new Error("Library scanner gagal dimuat.");
         }
 
-reader = new ZXing.BrowserMultiFormatReader();
+reader = new ZXingBrowser.BrowserMultiFormatReader();
 
         aktif = true;
         hasil.className = "";

@@ -107,12 +107,16 @@
           video,
           (result, error) => {
             if (result && aktif && !sedangMenyimpan) {
-              const format = result.getBarcodeFormat();
+              const nomor = result.getText().trim().toUpperCase();
 
-              if (format !== ZXing.BarcodeFormat.CODE_128) {
-                hasil.innerText = "Format barcode tidak sesuai.";
-                return;
-              }
+// Validasi pola Nomor Pesanan
+if (!/^\d{6}[A-Z0-9]{8}$/.test(nomor)) {
+  hasil.className = "gagal";
+  hasil.innerText = "Barcode terbaca, tetapi bukan Nomor Pesanan.";
+  return;
+}
+
+simpanHasil(nomor);
 
               simpanHasil(result.getText());
             }

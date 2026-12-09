@@ -43,10 +43,18 @@
       border-radius: 10px;
       font-size: 16px;
       font-weight: bold;
+      cursor: pointer;
     }
 
-    #mulai { background: #0f2b46; color: white; }
-    #berhenti { background: #dc2626; color: white; }
+    #mulai {
+      background: #0f2b46;
+      color: white;
+    }
+
+    #berhenti {
+      background: #dc2626;
+      color: white;
+    }
 
     #hasil {
       margin-top: 20px;
@@ -71,135 +79,222 @@
 
 <body>
 
-  <div class="container">
-    <h2>SCANNER BARCODE PRODUKSI</h2>
+<div class="container">
 
-    <p>Arahkan kamera ke barcode di bawah tulisan No.Pesanan.</p>
+  <h2>SCANNER BARCODE PRODUKSI</h2>
 
-    <video id="kamera" muted playsinline></video>
+  <p>Arahkan kamera ke barcode di bawah tulisan No.Pesanan.</p>
 
-    <button id="mulai" onclick="mulaiScan()">MULAI SCAN</button>
-    <button id="berhenti" onclick="berhentiScan()">BERHENTI</button>
+  <video id="kamera" muted playsinline></video>
 
-    <div id="hasil">Scanner siap digunakan.</div>
-  </div>
+  <button id="mulai" onclick="mulaiScan()">
+    MULAI SCAN
+  </button>
 
-  <script>
+  <button id="berhenti" onclick="berhentiScan()">
+    BERHENTI
+  </button>
 
-    const API_URL = "https://script.google.com/macros/s/AKfycby_f9R9FFJ7YHFTzfbvMF7dz0ZtoUhcCsNEnveS1zvIfWdyyenw5TO0w1DfnPIPcMIy/exec";
+  <div id="hasil">Scanner siap digunakan.</div>
 
-    const video = document.getElementById("kamera");
-    const hasil = document.getElementById("hasil");
+</div>
 
-    let reader = null;
-    let sedangMenyimpan = false;
-    let aktif = false;
-    let kontrolKamera = null;
+<script>
 
-    // MULAI SCAN
-    async function mulaiScan() {
+const API_URL = "https://script.google.com/macros/s/AKfycby_f9R9FFJ7YHFTzfbvMF7dz0ZtoUhcCsNEnveS1zvIfWdyyenw5TO0w1DfnPIPcMIy/exec";
 
-      try {
+const video = document.getElementById("kamera");
+const hasil = document.getElementById("hasil");
 
-        if (!window.ZXingBrowser) {
-          throw new Error("Library scanner gagal dimuat.");
+let reader = null;
+let kontrolKamera = null;
+let aktif = false;
+let sedangMenyimpan = false;
+
+
+// ==========================
+// MULAI SCAN
+// ==========================
+
+async function mulaiScan() {
+
+  if (aktif) return;
+
+  try {
+
+    if (!window.ZXingBrowser) {
+      throw new Error("Library scanner gagal dimuat.");
+    }
+
+    reader = new ZXingBrowser.BrowserMultiFormatReader();
+
+    aktif = true;
+    sedangMenyimpan = false;
+
+    hasil.className = "";
+    hasil.innerText = "Mengaktifkan kamera...";
+
+    kontrolKamera = await reader.decodeFromConstraints(
+      {
+        audio: false,
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
+      },
+      video,
+      function(result, error) {
+
+        if (!aktif || sedangMenyimpan || !result) {
+          return;
         }
 
-        if (aktif) return;
-
-        reader = new ZXingBrowser.BrowserMultiFormatOneDReader();
-
-        aktif = true;
-        sedangMenyimpan = false;
+        const nomor = result.getText().trim().toUpperCase();
 
         hasil.className = "";
-        hasil.innerText = "Mengaktifkan kamera...";
 
-        kontrolKamera = await reader.decodeFromConstraints(
-          {
-            audio: false,
-            video: {
-              facingMode: { ideal: "environment" },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-              advanced: [
-                { focusMode: "continuous" }
-              ]
-            }
-          },
-          video,
-          (result, error) => {
-
-            if (!aktif || sedangMenyimpan) return;
-
-            if (result) {
-
-              const nomor = result.getText()
-                .trim()
-                .toUpperCase();
-
-              // TAMPILKAN HASIL DETEKSI
-              hasil.className = "";
-              hasil.innerText = "Barcode terdeteksi:\n" + nomor;
-
-              // ABAIKAN BARCODE SPX
-              if (nomor.startsWith("SPXID")) {
-                hasil.innerText =
-                  "Barcode SPX diabaikan.\nArahkan ke Nomor Pesanan.";
-                return;
-              }
-
-              // VALIDASI NOMOR PESANAN
-              if (!/^\d{6,10}[A-Z0-9]{4,8}$/.test(nomor)) {
-                hasil.className = "gagal";
-                hasil.innerText =
-                  "Barcode terbaca, tetapi format bukan Nomor Pesanan:\n" +
-                  nomor;
-                return;
-              }
-
-              simpanHasil(nomor);
-            }
-
-          }
-        );
-
-        if (aktif) {
-          hasil.className = "";
-          hasil.innerText = "Kamera aktif. Arahkan ke barcode.";
+        // ABAIKAN SPX
+        if (nomor.startsWith("SPXID")) {
+          hasil.innerText =
+            "Barcode SPX diabaikan.\nArahkan ke Nomor Pesanan.";
+          return;
         }
 
-      } catch (error) {
+        // VALIDASI NOMOR PESANAN
+        if (!/^\d{6,10}[A-Z0-9]{4,8}$/.test(nomor)) {
+          hasil.className = "gagal";
+          hasil.innerText =
+            "Barcode terbaca tetapi bukan Nomor Pesanan:\n" + nomor;
+          return;
+        }
 
-        aktif = false;
-
-        hasil.className = "gagal";
-        hasil.innerText = "Scanner gagal: " + error.message;
+        simpanHasil(nomor);
 
       }
+    );
+
+    if (aktif) {
+      hasil.innerText = "Kamera aktif. Arahkan ke barcode.";
+    }
+
+  } catch (error) {
+
+    aktif = false;
+    hasil.className = "gagal";
+    hasil.innerText = "Scanner gagal: " + error.message;
+
+  }
+
+}
+
+
+// ==========================
+// SIMPAN HASIL SCAN
+// ==========================
+
+function simpanHasil(nomor) {
+
+  if (sedangMenyimpan) return;
+
+  sedangMenyimpan = true;
+
+  hasil.className = "";
+  hasil.innerText = "Menyimpan nomor: " + nomor;
+
+  window.barcodeCallback = function(response) {
+
+    if (response.success) {
+
+      hasil.className = "berhasil";
+
+      hasil.innerText =
+        "✓ BERHASIL DISIMPAN\n\n" +
+        "Nomor: " + response.nomor +
+        "\nUrutan: " + response.urutan +
+        "\nTanggal: " + response.tanggal;
+
+    } else {
+
+      hasil.className = "gagal";
+      hasil.innerText = "✕ " + response.message;
 
     }
 
+    setTimeout(function() {
 
-    // SIMPAN HASIL SCAN
-    function simpanHasil(nomor) {
+      sedangMenyimpan = false;
 
-      sedangMenyimpan = true;
+      if (aktif) {
+        hasil.className = "";
+        hasil.innerText = "Siap scan barcode berikutnya.";
+      }
 
-      hasil.className = "";
-      hasil.innerText = "Menyimpan nomor: " + nomor;
+    }, 2500);
 
-      window.barcodeCallback = function(response) {
+  };
 
-        if (response.success) {
+  const script = document.createElement("script");
 
-          hasil.className = "berhasil";
-          hasil.innerText =
-            "✓ BERHASIL DISIMPAN\n\n" +
-            "Nomor: " + response.nomor +
-            "\nUrutan: " + response.urutan +
-            "\nTanggal: " + response.tanggal;
+  script.src = API_URL +
+    "?action=save&nomor=" +
+    encodeURIComponent(nomor) +
+    "&callback=barcodeCallback";
 
-        } else {
+  script.onerror = function() {
 
-          hasil
+    hasil.className = "gagal";
+    hasil.innerText = "Gagal menghubungi database.";
+
+    sedangMenyimpan = false;
+
+    script.remove();
+
+  };
+
+  script.onload = function() {
+    script.remove();
+  };
+
+  document.body.appendChild(script);
+
+}
+
+
+// ==========================
+// BERHENTI SCAN
+// ==========================
+
+function berhentiScan() {
+
+  aktif = false;
+  sedangMenyimpan = false;
+
+  if (kontrolKamera) {
+    kontrolKamera.stop();
+    kontrolKamera = null;
+  }
+
+  if (reader) {
+    reader = null;
+  }
+
+  if (video.srcObject) {
+
+    video.srcObject.getTracks().forEach(function(track) {
+      track.stop();
+    });
+
+    video.srcObject = null;
+
+  }
+
+  hasil.className = "";
+  hasil.innerText = "Scanner dihentikan.";
+
+}
+
+</script>
+
+</body>
+</html>

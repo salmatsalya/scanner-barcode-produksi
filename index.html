@@ -25,9 +25,7 @@
       border-radius: 16px;
     }
 
-    h2 {
-      color: #0f2b46;
-    }
+    h2 { color: #0f2b46; }
 
     video {
       width: 100%;
@@ -45,18 +43,10 @@
       border-radius: 10px;
       font-size: 16px;
       font-weight: bold;
-      cursor: pointer;
     }
 
-    #mulai {
-      background: #0f2b46;
-      color: white;
-    }
-
-    #berhenti {
-      background: #dc2626;
-      color: white;
-    }
+    #mulai { background: #0f2b46; color: white; }
+    #berhenti { background: #dc2626; color: white; }
 
     #hasil {
       margin-top: 20px;
@@ -82,28 +72,16 @@
 <body>
 
   <div class="container">
-
     <h2>SCANNER BARCODE PRODUKSI</h2>
 
-    <p>
-      Arahkan kamera ke barcode
-      di bawah tulisan No.Pesanan.
-    </p>
+    <p>Arahkan kamera ke barcode di bawah tulisan No.Pesanan.</p>
 
     <video id="kamera" muted playsinline></video>
 
-    <button id="mulai" onclick="mulaiScan()">
-      MULAI SCAN
-    </button>
+    <button id="mulai" onclick="mulaiScan()">MULAI SCAN</button>
+    <button id="berhenti" onclick="berhentiScan()">BERHENTI</button>
 
-    <button id="berhenti" onclick="berhentiScan()">
-      BERHENTI
-    </button>
-
-    <div id="hasil">
-      Scanner siap digunakan.
-    </div>
-
+    <div id="hasil">Scanner siap digunakan.</div>
   </div>
 
   <script>
@@ -116,6 +94,7 @@
     let reader = null;
     let sedangMenyimpan = false;
     let aktif = false;
+    let kontrolKamera = null;
 
     // MULAI SCAN
     async function mulaiScan() {
@@ -128,7 +107,7 @@
 
         if (aktif) return;
 
-        reader = new ZXingBrowser.BrowserMultiFormatReader();
+        reader = new ZXingBrowser.BrowserMultiFormatOneDReader();
 
         aktif = true;
         sedangMenyimpan = false;
@@ -136,45 +115,51 @@
         hasil.className = "";
         hasil.innerText = "Mengaktifkan kamera...";
 
-        await reader.decodeFromConstraints(
+        kontrolKamera = await reader.decodeFromConstraints(
           {
             audio: false,
             video: {
-              facingMode: { ideal: "environment" }
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              advanced: [
+                { focusMode: "continuous" }
+              ]
             }
           },
           video,
           (result, error) => {
 
-            if (!result || !aktif || sedangMenyimpan) {
-              return;
-            }
+            if (!aktif || sedangMenyimpan) return;
 
-            const nomor = result.getText()
-              .trim()
-              .toUpperCase();
+            if (result) {
 
-            // ABAIKAN BARCODE SPX
-            if (nomor.startsWith("SPXID")) {
+              const nomor = result.getText()
+                .trim()
+                .toUpperCase();
 
+              // TAMPILKAN HASIL DETEKSI
               hasil.className = "";
-              hasil.innerText =
-                "Barcode SPX diabaikan.\nArahkan ke Nomor Pesanan.";
+              hasil.innerText = "Barcode terdeteksi:\n" + nomor;
 
-              return;
+              // ABAIKAN BARCODE SPX
+              if (nomor.startsWith("SPXID")) {
+                hasil.innerText =
+                  "Barcode SPX diabaikan.\nArahkan ke Nomor Pesanan.";
+                return;
+              }
+
+              // VALIDASI NOMOR PESANAN
+              if (!/^\d{6,10}[A-Z0-9]{4,8}$/.test(nomor)) {
+                hasil.className = "gagal";
+                hasil.innerText =
+                  "Barcode terbaca, tetapi format bukan Nomor Pesanan:\n" +
+                  nomor;
+                return;
+              }
+
+              simpanHasil(nomor);
             }
-
-            // VALIDASI NOMOR PESANAN
-            if (!/^\d{6,10}[A-Z0-9]{4,8}$/.test(nomor)) {
-
-              hasil.className = "gagal";
-              hasil.innerText = "Barcode bukan Nomor Pesanan.";
-
-              return;
-            }
-
-            // SIMPAN NOMOR PESANAN
-            simpanHasil(nomor);
 
           }
         );
@@ -189,8 +174,7 @@
         aktif = false;
 
         hasil.className = "gagal";
-        hasil.innerText =
-          "Scanner gagal: " + error.message;
+        hasil.innerText = "Scanner gagal: " + error.message;
 
       }
 
@@ -202,16 +186,6 @@
 
       sedangMenyimpan = true;
 
-      if (!/^[A-Z0-9]+$/i.test(nomor)) {
-
-        hasil.className = "gagal";
-        hasil.innerText = "Format nomor pesanan tidak valid.";
-
-        sedangMenyimpan = false;
-        return;
-
-      }
-
       hasil.className = "";
       hasil.innerText = "Menyimpan nomor: " + nomor;
 
@@ -220,7 +194,6 @@
         if (response.success) {
 
           hasil.className = "berhasil";
-
           hasil.innerText =
             "✓ BERHASIL DISIMPAN\n\n" +
             "Nomor: " + response.nomor +
@@ -229,82 +202,4 @@
 
         } else {
 
-          hasil.className = "gagal";
-          hasil.innerText = "✕ " + response.message;
-
-        }
-
-        setTimeout(() => {
-
-          sedangMenyimpan = false;
-
-          if (aktif) {
-
-            hasil.className = "";
-            hasil.innerText =
-              "Siap scan barcode berikutnya.";
-
-          }
-
-        }, 2500);
-
-      };
-
-
-      const script = document.createElement("script");
-
-      script.src = API_URL +
-        "?action=save&nomor=" +
-        encodeURIComponent(nomor) +
-        "&callback=barcodeCallback";
-
-      script.onerror = () => {
-
-        hasil.className = "gagal";
-        hasil.innerText = "Gagal menghubungi database.";
-
-        sedangMenyimpan = false;
-
-        script.remove();
-
-      };
-
-      script.onload = () => script.remove();
-
-      document.body.appendChild(script);
-
-    }
-
-
-    // BERHENTI SCAN
-    function berhentiScan() {
-
-      aktif = false;
-      sedangMenyimpan = false;
-
-      if (reader) {
-
-        reader.reset();
-        reader = null;
-
-      }
-
-      if (video.srcObject) {
-
-        video.srcObject.getTracks().forEach(track => {
-          track.stop();
-        });
-
-        video.srcObject = null;
-
-      }
-
-      hasil.className = "";
-      hasil.innerText = "Scanner dihentikan.";
-
-    }
-
-  </script>
-
-</body>
-</html>
+          hasil

@@ -91,7 +91,24 @@
           throw new Error("Library scanner gagal dimuat.");
         }
 
-        reader = new ZXing.BrowserMultiFormatReader();
+        const hints = new Map();
+
+hints.set(
+  ZXing.DecodeHintType.POSSIBLE_FORMATS,
+  [
+    ZXing.BarcodeFormat.CODE_128,
+    ZXing.BarcodeFormat.CODE_39,
+    ZXing.BarcodeFormat.CODE_93,
+    ZXing.BarcodeFormat.ITF,
+    ZXing.BarcodeFormat.CODABAR,
+    ZXing.BarcodeFormat.EAN_13,
+    ZXing.BarcodeFormat.EAN_8,
+    ZXing.BarcodeFormat.UPC_A,
+    ZXing.BarcodeFormat.UPC_E
+  ]
+);
+
+reader = new ZXing.BrowserMultiFormatReader(hints);
 
         aktif = true;
         hasil.className = "";

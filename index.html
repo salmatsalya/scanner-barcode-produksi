@@ -107,16 +107,23 @@
           video,
           (result, error) => {
             if (result && aktif && !sedangMenyimpan) {
-              const nomor = result.getText();
+              const nomor = result.getText().trim().toUpperCase();
 
-hasil.className = "gagal";
-hasil.innerText =
-  "HASIL BARCODE:\n[" + nomor + "]" +
-  "\nFORMAT: " + result.getBarcodeFormat();
+// Abaikan barcode resi SPX
+if (nomor.startsWith("SPXID")) {
+  hasil.className = "";
+  hasil.innerText = "Barcode resi diabaikan. Arahkan ke Nomor Pesanan.";
+  return;
+}
 
-return;
+// Validasi pola nomor pesanan
+if (!/^\d{6}[A-Z0-9]{8}$/.test(nomor)) {
+  hasil.className = "gagal";
+  hasil.innerText = "Barcode bukan Nomor Pesanan.";
+  return;
+}
 
-              simpanHasil(result.getText());
+simpanHasil(nomor);
             }
           }
         );

@@ -91,7 +91,7 @@
           throw new Error("Library scanner gagal dimuat.");
         }
 
-        const hints = new Map();
+const hints = new Map();
 
 hints.set(
   ZXing.DecodeHintType.POSSIBLE_FORMATS,
@@ -100,15 +100,16 @@ hints.set(
     ZXing.BarcodeFormat.CODE_39,
     ZXing.BarcodeFormat.CODE_93,
     ZXing.BarcodeFormat.ITF,
-    ZXing.BarcodeFormat.CODABAR,
-    ZXing.BarcodeFormat.EAN_13,
-    ZXing.BarcodeFormat.EAN_8,
-    ZXing.BarcodeFormat.UPC_A,
-    ZXing.BarcodeFormat.UPC_E
+    ZXing.BarcodeFormat.QR_CODE
   ]
 );
 
-reader = new ZXing.BrowserMultiFormatReader(hints);
+hints.set(
+  ZXing.DecodeHintType.TRY_HARDER,
+  true
+);
+
+reader = new ZXing.BrowserMultiFormatReader(hints, 300);
 
         aktif = true;
         hasil.className = "";
@@ -134,7 +135,7 @@ if (nomor.startsWith("SPXID")) {
 }
 
 // Validasi pola nomor pesanan
-if (!/^\d{6}[A-Z0-9]{8}$/.test(nomor)) {
+if (!/^\d{6,10}[A-Z0-9]{4,8}$/.test(nomor)) {
   hasil.className = "gagal";
   hasil.innerText = "Barcode bukan Nomor Pesanan.";
   return;

@@ -107,16 +107,14 @@
           video,
           (result, error) => {
             if (result && aktif && !sedangMenyimpan) {
-              const nomor = result.getText().trim().toUpperCase();
+              const nomor = result.getText();
 
-// Validasi pola Nomor Pesanan
-if (!/^\d{6}[A-Z0-9]{8}$/.test(nomor)) {
-  hasil.className = "gagal";
-  hasil.innerText = "Barcode terbaca, tetapi bukan Nomor Pesanan.";
-  return;
-}
+hasil.className = "gagal";
+hasil.innerText =
+  "HASIL BARCODE:\n[" + nomor + "]" +
+  "\nFORMAT: " + result.getBarcodeFormat();
 
-simpanHasil(nomor);
+return;
 
               simpanHasil(result.getText());
             }

@@ -2,79 +2,188 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Scanner Barcode Produksi</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Scanner Barcode Produksi</title>
 
-  <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #eef2f7;
-      margin: 0;
-      padding: 20px;
-      text-align: center;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    .container {
-      max-width: 450px;
-      margin: auto;
-      background: white;
-      padding: 20px;
-      border-radius: 16px;
-    }
+body {
+  margin: 0;
+  padding: 12px;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
 
-    h2 { color: #0f2b46; }
+.container {
+  width: 100%;
+  max-width: 950px;
+  margin: auto;
+  text-align: center;
+}
 
-    video {
-      width: 100%;
-      background: black;
-      border-radius: 12px;
-      margin-top: 15px;
-      object-fit: cover;
-    }
+h2 {
+  margin: 8px 0;
+  color: #ffffff;
+  font-size: 22px;
+}
 
-    button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 12px;
-      border: 0;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
+.petunjuk {
+  color: #cbd5e1;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
 
-    #mulai {
-      background: #0f2b46;
-      color: white;
-    }
+.scanner {
+  position: relative;
+  width: 100%;
+  height: min(62vh, 480px);
+  min-height: 220px;
+  overflow: hidden;
+  border: 2px solid #334155;
+  border-radius: 14px;
+  background: #000;
+}
 
-    #berhenti {
-      background: #dc2626;
-      color: white;
-    }
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
 
-    #hasil {
-      margin-top: 20px;
-      padding: 15px;
-      border-radius: 10px;
-      background: #e2e8f0;
-      white-space: pre-line;
-      overflow-wrap: anywhere;
-    }
+.area-scan {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 20%;
+  height: 60%;
+  border: 2px solid rgba(255,255,255,.8);
+  border-radius: 10px;
+  pointer-events: none;
+}
 
-    .berhasil {
-      background: #dcfce7 !important;
-      color: #166534;
-    }
+.laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: #ff2222;
+  box-shadow:
+    0 0 5px #ff0000,
+    0 0 12px #ff0000,
+    0 0 22px #ff3333;
+  animation: bergerak 2s ease-in-out infinite alternate;
+}
 
-    .gagal {
-      background: #fee2e2 !important;
-      color: #991b1b;
-    }
-  </style>
+@keyframes bergerak {
+  from { top: 0; }
+  to { top: calc(100% - 2px); }
+}
+
+.pojok {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #ff3333;
+  border-style: solid;
+}
+
+.kiri-atas {
+  top: -2px;
+  left: -2px;
+  border-width: 4px 0 0 4px;
+}
+
+.kanan-atas {
+  top: -2px;
+  right: -2px;
+  border-width: 4px 4px 0 0;
+}
+
+.kiri-bawah {
+  bottom: -2px;
+  left: -2px;
+  border-width: 0 0 4px 4px;
+}
+
+.kanan-bawah {
+  bottom: -2px;
+  right: -2px;
+  border-width: 0 4px 4px 0;
+}
+
+.tombol {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+button {
+  flex: 1;
+  padding: 15px 8px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#mulai {
+  background: #16a34a;
+  color: white;
+}
+
+#berhenti {
+  background: #dc2626;
+  color: white;
+}
+
+#hasil {
+  margin-top: 12px;
+  padding: 15px;
+  min-height: 65px;
+  border-radius: 10px;
+  background: #263449;
+  color: white;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.berhasil {
+  background: #14532d !important;
+  color: #dcfce7 !important;
+}
+
+.gagal {
+  background: #7f1d1d !important;
+  color: #fee2e2 !important;
+}
+
+.info {
+  color: #94a3b8;
+  font-size: 12px;
+  margin-top: 12px;
+}
+
+@media (orientation: portrait) {
+  .scanner {
+    height: 38vh;
+  }
+
+  .petunjuk::after {
+    content: " Sebaiknya putar HP ke posisi landscape.";
+    color: #fbbf24;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -83,19 +192,35 @@
 
   <h2>SCANNER BARCODE PRODUKSI</h2>
 
-  <p>Arahkan kamera ke barcode di bawah tulisan No.Pesanan.</p>
+  <div class="petunjuk">
+    Arahkan barcode No.Pesanan ke dalam kotak scan.
+  </div>
 
-  <video id="kamera" muted playsinline></video>
+  <div class="scanner">
 
-  <button id="mulai" onclick="mulaiScan()">
-    MULAI SCAN
-  </button>
+    <video id="kamera" muted autoplay playsinline></video>
 
-  <button id="berhenti" onclick="berhentiScan()">
-    BERHENTI
-  </button>
+    <div class="area-scan">
+      <div class="laser"></div>
+
+      <div class="pojok kiri-atas"></div>
+      <div class="pojok kanan-atas"></div>
+      <div class="pojok kiri-bawah"></div>
+      <div class="pojok kanan-bawah"></div>
+    </div>
+
+  </div>
+
+  <div class="tombol">
+    <button id="mulai" onclick="mulaiScan()">MULAI SCAN</button>
+    <button id="berhenti" onclick="berhentiScan()">BERHENTI</button>
+  </div>
 
   <div id="hasil">Scanner siap digunakan.</div>
+
+  <div class="info">
+    Pastikan barcode terlihat jelas dan tidak terpotong.
+  </div>
 
 </div>
 
@@ -105,16 +230,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycby_f9R9FFJ7YHFTzfbvMF7d
 
 const video = document.getElementById("kamera");
 const hasil = document.getElementById("hasil");
+const tombolMulai = document.getElementById("mulai");
 
 let reader = null;
 let kontrolKamera = null;
 let aktif = false;
 let sedangMenyimpan = false;
+let nomorCallback = 0;
 
 
-// ==========================
-// MULAI SCAN
-// ==========================
+// =================================
+// MULAI SCANNER
+// =================================
 
 async function mulaiScan() {
 
@@ -122,17 +249,21 @@ async function mulaiScan() {
 
   try {
 
-    if (!window.ZXingBrowser) {
+    if (!window.ZXingBrowser ||
+        !ZXingBrowser.BrowserMultiFormatReader) {
       throw new Error("Library scanner gagal dimuat.");
     }
-
-    reader = new ZXingBrowser.BrowserMultiFormatReader();
 
     aktif = true;
     sedangMenyimpan = false;
 
+    tombolMulai.disabled = true;
+    tombolMulai.innerText = "KAMERA AKTIF";
+
     hasil.className = "";
     hasil.innerText = "Mengaktifkan kamera...";
+
+    reader = new ZXingBrowser.BrowserMultiFormatReader();
 
     kontrolKamera = await reader.decodeFromConstraints(
       {
@@ -140,7 +271,8 @@ async function mulaiScan() {
         video: {
           facingMode: { ideal: "environment" },
           width: { ideal: 1920 },
-          height: { ideal: 1080 }
+          height: { ideal: 1080 },
+          focusMode: { ideal: "continuous" }
         }
       },
       video,
@@ -150,14 +282,15 @@ async function mulaiScan() {
           return;
         }
 
-        const nomor = result.getText().trim().toUpperCase();
+        const nomor = result.getText()
+          .trim()
+          .toUpperCase();
 
-        hasil.className = "";
-
-        // ABAIKAN SPX
+        // ABAIKAN BARCODE SPX
         if (nomor.startsWith("SPXID")) {
+          hasil.className = "";
           hasil.innerText =
-            "Barcode SPX diabaikan.\nArahkan ke Nomor Pesanan.";
+            "Barcode SPX diabaikan.\nArahkan ke No.Pesanan.";
           return;
         }
 
@@ -165,7 +298,7 @@ async function mulaiScan() {
         if (!/^\d{6,10}[A-Z0-9]{4,8}$/.test(nomor)) {
           hasil.className = "gagal";
           hasil.innerText =
-            "Barcode terbaca tetapi bukan Nomor Pesanan:\n" + nomor;
+            "Barcode terbaca, tetapi format tidak sesuai:\n" + nomor;
           return;
         }
 
@@ -174,13 +307,35 @@ async function mulaiScan() {
       }
     );
 
+    // USAHAKAN AUTOFOCUS KAMERA
+    try {
+      const stream = video.srcObject;
+      const track = stream.getVideoTracks()[0];
+      const kemampuan = track.getCapabilities();
+
+      if (kemampuan.focusMode &&
+          kemampuan.focusMode.includes("continuous")) {
+        await track.applyConstraints({
+          advanced: [{ focusMode: "continuous" }]
+        });
+      }
+    } catch (e) {
+      // Kamera tetap berjalan jika autofocus manual tidak didukung.
+    }
+
     if (aktif) {
-      hasil.innerText = "Kamera aktif. Arahkan ke barcode.";
+      hasil.className = "";
+      hasil.innerText =
+        "Kamera aktif.\nArahkan barcode ke garis merah.";
     }
 
   } catch (error) {
 
     aktif = false;
+
+    tombolMulai.disabled = false;
+    tombolMulai.innerText = "MULAI SCAN";
+
     hasil.className = "gagal";
     hasil.innerText = "Scanner gagal: " + error.message;
 
@@ -189,9 +344,9 @@ async function mulaiScan() {
 }
 
 
-// ==========================
+// =================================
 // SIMPAN HASIL SCAN
-// ==========================
+// =================================
 
 function simpanHasil(nomor) {
 
@@ -202,12 +357,28 @@ function simpanHasil(nomor) {
   hasil.className = "";
   hasil.innerText = "Menyimpan nomor: " + nomor;
 
-  window.barcodeCallback = function(response) {
+  const callbackNama =
+    "barcodeCallback" + (++nomorCallback);
+
+  const script = document.createElement("script");
+
+  let selesai = false;
+
+  function bersihkan() {
+    if (selesai) return;
+    selesai = true;
+
+    delete window[callbackNama];
+    script.remove();
+  }
+
+  window[callbackNama] = function(response) {
+
+    bersihkan();
 
     if (response.success) {
 
       hasil.className = "berhasil";
-
       hasil.innerText =
         "✓ BERHASIL DISIMPAN\n\n" +
         "Nomor: " + response.nomor +
@@ -227,43 +398,53 @@ function simpanHasil(nomor) {
 
       if (aktif) {
         hasil.className = "";
-        hasil.innerText = "Siap scan barcode berikutnya.";
+        hasil.innerText =
+          "Siap scan barcode berikutnya.";
       }
 
     }, 2500);
 
   };
 
-  const script = document.createElement("script");
-
   script.src = API_URL +
     "?action=save&nomor=" +
     encodeURIComponent(nomor) +
-    "&callback=barcodeCallback";
+    "&callback=" + callbackNama;
 
   script.onerror = function() {
+
+    bersihkan();
 
     hasil.className = "gagal";
     hasil.innerText = "Gagal menghubungi database.";
 
     sedangMenyimpan = false;
 
-    script.remove();
-
-  };
-
-  script.onload = function() {
-    script.remove();
   };
 
   document.body.appendChild(script);
 
+  // BATAS WAKTU RESPONS DATABASE
+  setTimeout(function() {
+
+    if (!selesai) {
+      bersihkan();
+
+      hasil.className = "gagal";
+      hasil.innerText =
+        "Database tidak merespons. Periksa koneksi internet.";
+
+      sedangMenyimpan = false;
+    }
+
+  }, 15000);
+
 }
 
 
-// ==========================
-// BERHENTI SCAN
-// ==========================
+// =================================
+// BERHENTI SCANNER
+// =================================
 
 function berhentiScan() {
 
@@ -275,10 +456,6 @@ function berhentiScan() {
     kontrolKamera = null;
   }
 
-  if (reader) {
-    reader = null;
-  }
-
   if (video.srcObject) {
 
     video.srcObject.getTracks().forEach(function(track) {
@@ -288,6 +465,11 @@ function berhentiScan() {
     video.srcObject = null;
 
   }
+
+  reader = null;
+
+  tombolMulai.disabled = false;
+  tombolMulai.innerText = "MULAI SCAN";
 
   hasil.className = "";
   hasil.innerText = "Scanner dihentikan.";

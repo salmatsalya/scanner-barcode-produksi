@@ -142,6 +142,10 @@ button {
   color: white;
 }
 
+#mulai:disabled {
+  opacity: 0.7;
+}
+
 #berhenti {
   background: #dc2626;
   color: white;
@@ -174,6 +178,25 @@ button {
   margin-top: 12px;
 }
 
+/* INDIKATOR PENCAHAYAAN */
+
+#kualitas {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #334155;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+#kualitas.cukup {
+  background: #166534;
+}
+
+#kualitas.redup {
+  background: #92400e;
+}
 </style>
 </head>
 
@@ -209,6 +232,10 @@ button {
 
   <div id="hasil">Scanner siap digunakan.</div>
 
+  <div id="kualitas">
+    MENUNGGU KAMERA
+  </div>
+
   <div class="info">
     Pastikan barcode terlihat jelas dan tidak terpotong.
   </div>
@@ -222,12 +249,80 @@ const API_URL = "https://script.google.com/macros/s/AKfycby_f9R9FFJ7YHFTzfbvMF7d
 const video = document.getElementById("kamera");
 const hasil = document.getElementById("hasil");
 const tombolMulai = document.getElementById("mulai");
+const kualitas = document.getElementById("kualitas");
 
 let reader = null;
 let kontrolKamera = null;
 let aktif = false;
 let sedangMenyimpan = false;
 let nomorCallback = 0;
+let intervalKualitas = null;
+
+
+// =================================
+// PEMANTAU PENCAHAYAAN
+// =================================
+
+function pantauKualitas() {
+
+  if (intervalKualitas) {
+    clearInterval(intervalKualitas);
+  }
+
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  intervalKualitas = setInterval(function() {
+
+    if (!aktif || !video.videoWidth || !video.videoHeight) {
+      return;
+    }
+
+    canvas.width = 80;
+    canvas.height = 60;
+
+    try {
+
+      ctx.drawImage(video, 0, 0, 80, 60);
+
+      const gambar = ctx.getImageData(
+        0, 0, 80, 60
+      ).data;
+
+      let total = 0;
+
+      for (let i = 0; i < gambar.length; i += 4) {
+        total += (
+          0.299 * gambar[i] +
+          0.587 * gambar[i + 1] +
+          0.114 * gambar[i + 2]
+        );
+      }
+
+      const rataRata = total / (gambar.length / 4);
+
+      if (rataRata < 75) {
+
+        kualitas.className = "redup";
+        kualitas.innerText =
+          "⚠ CAHAYA REDUP - Tambahkan pencahayaan";
+
+      } else {
+
+        kualitas.className = "cukup";
+        kualitas.innerText =
+          "✓ CAHAYA CUKUP - Siap scan";
+
+      }
+
+    } catch (error) {
+      kualitas.className = "";
+      kualitas.innerText = "MEMERIKSA PENCAHAYAAN...";
+    }
+
+  }, 1000);
+
+}
 
 
 // =================================
@@ -241,9 +336,9 @@ async function mulaiScan() {
   try {
 
     if (!window.ZXingBrowser ||
-    !ZXingBrowser.BrowserMultiFormatReader) {
-  throw new Error("Library scanner gagal dimuat.");
-}
+        !ZXingBrowser.BrowserMultiFormatReader) {
+      throw new Error("Library scanner gagal dimuat.");
+    }
 
     aktif = true;
     sedangMenyimpan = false;
@@ -254,9 +349,10 @@ async function mulaiScan() {
     hasil.className = "";
     hasil.innerText = "Mengaktifkan kamera...";
 
-  
+    kualitas.className = "";
+    kualitas.innerText = "MEMERIKSA PENCAHAYAAN...";
 
-reader = new ZXingBrowser.BrowserMultiFormatReader();
+    reader = new ZXingBrowser.BrowserMultiFormatReader();
 
     kontrolKamera = await reader.decodeFromConstraints(
       {
@@ -302,32 +398,60 @@ reader = new ZXingBrowser.BrowserMultiFormatReader();
 
     // USAHAKAN AUTOFOCUS KAMERA
     try {
+
       const stream = video.srcObject;
       const track = stream.getVideoTracks()[0];
       const kemampuan = track.getCapabilities();
 
       if (kemampuan.focusMode &&
           kemampuan.focusMode.includes("continuous")) {
+
         await track.applyConstraints({
           advanced: [{ focusMode: "continuous" }]
         });
+
       }
+
     } catch (e) {
-      // Kamera tetap berjalan jika autofocus manual tidak didukung.
+      // Kamera tetap berjalan jika autofocus tidak didukung.
     }
 
     if (aktif) {
+
+      pantauKualitas();
+
       hasil.className = "";
       hasil.innerText =
         "Kamera aktif.\nArahkan barcode ke garis merah.";
+
     }
 
   } catch (error) {
 
     aktif = false;
 
+    if (kontrolKamera) {
+      kontrolKamera.stop();
+      kontrolKamera = null;
+    }
+
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(function(track) {
+        track.stop();
+      });
+      video.srcObject = null;
+    }
+
+    if (intervalKualitas) {
+      clearInterval(intervalKualitas);
+      intervalKualitas = null;
+    }
+
     tombolMulai.disabled = false;
     tombolMulai.innerText = "MULAI SCAN";
+
+    kualitas.className = "";
+    kualitas.innerText = "MENUNGGU KAMERA";
 
     hasil.className = "gagal";
     hasil.innerText = "Scanner gagal: " + error.message;
@@ -358,11 +482,14 @@ function simpanHasil(nomor) {
   let selesai = false;
 
   function bersihkan() {
+
     if (selesai) return;
+
     selesai = true;
 
     delete window[callbackNama];
     script.remove();
+
   }
 
   window[callbackNama] = function(response) {
@@ -421,6 +548,7 @@ function simpanHasil(nomor) {
   setTimeout(function() {
 
     if (!selesai) {
+
       bersihkan();
 
       hasil.className = "gagal";
@@ -428,6 +556,7 @@ function simpanHasil(nomor) {
         "Database tidak merespons. Periksa koneksi internet.";
 
       sedangMenyimpan = false;
+
     }
 
   }, 15000);
@@ -460,6 +589,14 @@ function berhentiScan() {
   }
 
   reader = null;
+
+  if (intervalKualitas) {
+    clearInterval(intervalKualitas);
+    intervalKualitas = null;
+  }
+
+  kualitas.className = "";
+  kualitas.innerText = "MENUNGGU KAMERA";
 
   tombolMulai.disabled = false;
   tombolMulai.innerText = "MULAI SCAN";

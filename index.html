@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Scanner Barcode Produksi</title>
 
-<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 
 <style>
 * {
@@ -249,10 +249,10 @@ async function mulaiScan() {
 
   try {
 
-    if (!window.ZXingBrowser ||
-        !ZXingBrowser.BrowserMultiFormatReader) {
-      throw new Error("Library scanner gagal dimuat.");
-    }
+    if (!window.ZXing ||
+    !ZXing.BrowserMultiFormatReader) {
+  throw new Error("Library scanner gagal dimuat.");
+}
 
     aktif = true;
     sedangMenyimpan = false;
@@ -263,7 +263,24 @@ async function mulaiScan() {
     hasil.className = "";
     hasil.innerText = "Mengaktifkan kamera...";
 
-    reader = new ZXingBrowser.BrowserMultiFormatReader();
+    const hints = new Map();
+
+hints.set(
+  ZXing.DecodeHintType.POSSIBLE_FORMATS,
+  [
+    ZXing.BarcodeFormat.CODE_128,
+    ZXing.BarcodeFormat.CODE_39,
+    ZXing.BarcodeFormat.CODE_93,
+    ZXing.BarcodeFormat.ITF,
+    ZXing.BarcodeFormat.CODABAR,
+    ZXing.BarcodeFormat.EAN_13,
+    ZXing.BarcodeFormat.EAN_8,
+    ZXing.BarcodeFormat.UPC_A,
+    ZXing.BarcodeFormat.UPC_E
+  ]
+);
+
+reader = new ZXing.BrowserMultiFormatReader(hints, 300);
 
     kontrolKamera = await reader.decodeFromConstraints(
       {
